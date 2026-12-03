@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medallion Pipeline Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: project documentation for engineers, calm and exact
+   IDEA the same survey map as the Fabric explainer: one magenta route from landing files to gold
+   PICTURE the pipeline drawn as stations (landing, bronze, silver, gold) with the tool and table names on each
+   COLOUR land #fbfbf2, sea #bfe3ee, contour brown, ink #13242e, route magenta; bronze/silver/gold tints
+   TYPE Overpass 800 headings, Overpass text, Overpass Mono code
+   LAYOUT title band with the route full width; then sections in one column of prose with code and tables */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#12313d);--pan:light-dark(#ffffff,#16262e);
+--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4a5b64,#9fb2ba);--line:light-dark(#a8551b,#d08a52);
+--rt:light-dark(#d6127e,#ff4fa3);--br:light-dark(#f3dcc2,#4a3320);--brs:#b8742a;--sv:light-dark(#e3e8ec,#2c3a42);--svs:#7d8b96;
+--gd:light-dark(#fbeaa5,#4a3d10);--gds:#c29400;--rule:light-dark(#dfe3d8,#24353e);--code:light-dark(#f2f3ea,#0a161c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px);max-width:22ch;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);margin:0 0 14px}
+h3{font-size:18px;margin:22px 0 8px}
+p,li{max-width:70ch}
+p{margin:0 0 12px}
+a{color:var(--rt)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+.top{background:var(--sea);border-bottom:2px solid var(--line)}
+.lead{font-size:18px;margin-top:14px;max-width:62ch}
+.route{margin-top:24px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;overflow-x:auto}
+.route svg{display:block;width:100%;min-width:720px;height:auto}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:14px max(5vw,16px);border-bottom:1px solid var(--rule)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--pan)}
+.nav a:hover,.nav a:focus-visible{border-color:var(--rt);outline:none}
+section{padding-block:clamp(24px,3.5vw,44px);border-bottom:1px solid var(--rule)}
+section:last-child{border-bottom:0}
+code,pre{font-family:"Overpass Mono",ui-monospace,monospace;font-size:14px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55;margin:10px 0 16px}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--pan);margin:8px 0 16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:800}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:1px 10px;border-radius:999px;border:1.5px solid}
+.chip.b{background:var(--br);border-color:var(--brs)}.chip.s{background:var(--sv);border-color:var(--svs)}.chip.g{background:var(--gd);border-color:var(--gds)}
+.say{border-left:3px solid var(--rt);padding:4px 0 4px 14px;margin:14px 0;font-weight:600}
+.note{color:var(--mute);font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--pan);border:1px solid var(--rule);border-radius:12px;padding:16px}
+.card h3{margin-top:0}
+footer{color:var(--mute);font-size:14px}
+svg text{font-family:Overpass,system-ui,sans-serif;fill:var(--ink);font-size:13px}
+svg .s{font-size:11.5px;fill:var(--mute)}
+svg .h{font-weight:800;font-size:15px}
+svg .b{font-weight:800}
+.pan{fill:var(--pan)}.thin{stroke:var(--ink);stroke-width:1;stroke-opacity:.45}
+.br{fill:var(--br);stroke:var(--brs);stroke-width:1.5}.sv{fill:var(--sv);stroke:var(--svs);stroke-width:1.5}.gd{fill:var(--gd);stroke:var(--gds);stroke-width:1.5}
+.rt{stroke:var(--rt);stroke-width:4;fill:none;stroke-linecap:round}.rtf{fill:var(--rt)}
+@media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:700;flex:none;width:7em}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Medallion pipeline: bronze, silver and gold without Spark</h1>
+    <p class="lead">Three Python notebooks move CSV files into Delta tables with Polars, delta-rs and DuckDB. They run locally against folders, and in a Fabric Python notebook against OneLake, with the same code.</p>
+    <div class="route">
+      <svg viewBox="0 0 960 200" role="img" aria-label="Landing CSV files flow to bronze raw tables via nb_bronze, to silver clean tables via nb_silver, and to gold tables via nb_gold.">
+        <defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="rtf"/></marker></defs>
+        <rect x="6" y="24" width="170" height="104" rx="12" class="pan thin"/>
+        <text x="91" y="56" text-anchor="middle" class="h">Landing</text>
+        <text x="91" y="80" text-anchor="middle" class="s">Files/landing/</text>
+        <text x="91" y="98" text-anchor="middle" class="s">orders_*.csv</text>
+        <text x="91" y="114" text-anchor="middle" class="s">customers_*.csv</text>
+        <rect x="236" y="24" width="190" height="104" rx="12" class="br"/>
+        <text x="331" y="56" text-anchor="middle" class="h">Bronze</text>
+        <text x="331" y="80" text-anchor="middle" class="s">orders_raw</text>
+        <text x="331" y="98" text-anchor="middle" class="s">customers_raw</text>
+        <text x="331" y="114" text-anchor="middle" class="s">all text, append-only</text>
+        <rect x="486" y="24" width="190" height="104" rx="12" class="sv"/>
+        <text x="581" y="56" text-anchor="middle" class="h">Silver</text>
+        <text x="581" y="80" text-anchor="middle" class="s">orders</text>
+        <text x="581" y="98" text-anchor="middle" class="s">customers</text>
+        <text x="581" y="114" text-anchor="middle" class="s">typed, one row per key</text>
+        <rect x="736" y="24" width="218" height="104" rx="12" class="gd"/>
+        <text x="845" y="56" text-anchor="middle" class="h">Gold</text>
+        <text x="845" y="80" text-anchor="middle" class="s">dim_customer</text>
+        <text x="845" y="98" text-anchor="middle" class="s">fact_sales_daily</text>
+        <text x="845" y="114" text-anchor="middle" class="s">rebuilt each run</text>
+        <path d="M176 76H230" class="rt" marker-end="url(#m)"/>
+        <path d="M426 76H480" class="rt" marker-end="url(#m)"/>
+        <path d="M676 76H730" class="rt" marker-end="url(#m)"/>
+        <text x="331" y="160" text-anchor="middle" class="b">nb_bronze.py</text><text x="331" y="180" text-anchor="middle" class="s">Polars · append</text>
+        <text x="581" y="160" text-anchor="middle" class="b">nb_silver.py</text><text x="581" y="180" text-anchor="middle" class="s">Polars + delta-rs · MERGE</text>
+        <text x="845" y="160" text-anchor="middle" class="b">nb_gold.py</text><text x="845" y="180" text-anchor="middle" class="s">DuckDB SQL · overwrite</text>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#run">Quick start</a><a href="#files">Files</a><a href="#bronze">Bronze</a><a href="#silver">Silver</a><a href="#gold">Gold</a><a href="#config">Config &amp; Fabric</a><a href="#tested">Test runs</a><a href="#limits">Limitations</a>
+</nav>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+
+<section id="run">
+  <h2>Quick start</h2>
+  <p>From the project root, with <code>uv</code> installed:</p>
+<pre><code>uv sync                                # deltalake, pyarrow, polars, duckdb
+uv run medallion/make_sample_data.py   # drop a batch of sample CSVs
+uv run medallion/run_all.py            # bronze -&gt; silver -&gt; gold</code></pre>
+  <p>Run <code>make_sample_data.py</code> again to add a batch with new and changed orders, then <code>run_all.py</code> to see silver merge them. Each notebook can also run on its own, for example <code>uv run medallion/nb_silver.py</code>.</p>
+  <p class="note">Start over by deleting <code>data/lakehouse/</code>. The <code>data/</code> folder is in <code>.gitignore</code>.</p>
+</section>
+
+<section id="files">
+  <h2>Files</h2>
+  <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td data-l="File"><code>medallion/config.py</code></td><td data-l="Purpose">Lakehouse paths and credentials; detects Fabric and switches to OneLake</td></tr>
+        <tr><td data-l="File"><code>medallion/nb_bronze.py</code></td><td data-l="Purpose">Lands new CSV files as raw Delta tables</td></tr>
+        <tr><td data-l="File"><code>medallion/nb_silver.py</code></td><td data-l="Purpose">Cleans, types, deduplicates and MERGEs new bronze rows</td></tr>
+        <tr><td data-l="File"><code>medallion/nb_gold.py</code></td><td data-l="Purpose">Builds the customer dimension and daily sales fact with SQL</td></tr>
+        <tr><td data-l="File"><code>medallion/run_all.py</code></td><td data-l="Purpose">Runs the three notebooks in order, as a Fabric pipeline would</td></tr>
+        <tr><td data-l="File"><code>medallion/make_sample_data.py</code></td><td data-l="Purpose">Writes sample CSVs (local testing only), including one bad row</td></tr>
+        <tr><td data-l="File"><code>main.py</code></td><td data-l="Purpose">Separate basic example: create, append, update, delete, time travel</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Notebooks are plain <code>.py</code> files with <code># %%</code> cell markers, so they run as scripts, open as notebooks in VS Code or Jupyter, and paste cell by cell into Fabric.</p>
+</section>
+
+<section id="bronze">
+  <h2><span class="chip b">Bronze</span> Keep exactly what arrived</h2>
+  <p><code>nb_bronze.py</code> reads every <code>orders_*.csv</code> and <code>customers_*.csv</code> in the landing folder that it hasn't loaded before, and appends it to <code>orders_raw</code> and <code>customers_raw</code>.</p>
+  <ul>
+    <li><b>All columns stay text</b> (<code>infer_schema=False</code>). Typing happens in silver, so a malformed value never fails the load.</li>
+    <li><b>Two metadata columns</b> are added: <code>_source_file</code> (the file name) and <code>_ingested_at</code> (UTC, microseconds).</li>
+    <li><b>Re-running is safe:</b> file names already present in <code>_source_file</code> are skipped.</li>
+    <li><b>New source columns are accepted</b> with <code>schema_mode="merge"</code>.</li>
+  </ul>
+<pre><code>df.write_delta(table_path, mode="append", storage_options=opts,
+               delta_write_options={"schema_mode": "merge"})</code></pre>
+</section>
+
+<section id="silver">
+  <h2><span class="chip s">Silver</span> One clean row per key</h2>
+  <p><code>nb_silver.py</code> works incrementally. It finds the latest <code>_ingested_at</code> already in the silver table and reads only bronze rows newer than that. On the first run it reads everything.</p>
+  <ol>
+    <li><b>Filter:</b> drop orders with a missing or empty <code>order_id</code>.</li>
+    <li><b>Type:</b> <code>order_date</code> becomes a date, <code>amount</code> becomes <code>Decimal(18,2)</code>.</li>
+    <li><b>Deduplicate:</b> keep the latest row per key by <code>_ingested_at</code>.</li>
+    <li><b>Upsert:</b> MERGE into silver: update matching keys, insert new ones.</li>
+  </ol>
+<pre><code>DeltaTable(path).merge(df.to_arrow(),
+        predicate="t.order_id = s.order_id",
+        source_alias="s", target_alias="t") \
+    .when_matched_update_all() \
+    .when_not_matched_insert_all() \
+    .execute()</code></pre>
+  <p class="say">With no new bronze rows, silver writes nothing: no new Delta version, no rewritten files.</p>
+</section>
+
+<section id="gold">
+  <h2><span class="chip g">Gold</span> Tables people report on</h2>
+  <p><code>nb_gold.py</code> reads silver with Polars, queries the DataFrames with DuckDB SQL, and writes the results with delta-rs. Gold tables are rebuilt in full each run with <code>mode="overwrite"</code>; each rebuild is a new Delta version, so earlier ones stay available for time travel until vacuumed.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>dim_customer</h3>
+      <p><code>customer_id</code>, <code>customer_name</code>, <code>region</code></p>
+    </div>
+    <div class="card">
+      <h3>fact_sales_daily</h3>
+      <p><code>order_date</code>, <code>region</code>, <code>orders</code>, <code>revenue</code>. Partitioned by <code>region</code>.</p>
+    </div>
+  </div>
+<pre><code>SELECT o.order_date, c.region,
+       count(*) AS orders, sum(o.amount) AS revenue
+FROM orders o JOIN customers c USING (customer_id)
+GROUP BY ALL</code></pre>
+  <p class="note">DuckDB 2.0's <code>.arrow()</code> returns a streaming reader that keeps the connection busy, so the notebook uses <code>.to_arrow_table()</code>.</p>
+</section>
+
+<section id="config">
+  <h2>Config and running in Fabric</h2>
+  <p><code>config.py</code> checks whether <code>notebookutils</code> can be imported. That module only exists inside Fabric notebooks, so it decides where the data goes:</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Setting</th><th>Local</th><th>Fabric</th></tr></thead>
+      <tbody>
+        <tr><td>Bronze / silver</td><td><code>./data/lakehouse/{bronze,silver}/Tables</code></td><td><code>abfss://Sales-Data-Prod@onelake…/{bronze,silver}.Lakehouse/Tables</code></td></tr>
+        <tr><td>Gold</td><td><code>./data/lakehouse/gold/Tables</code></td><td><code>abfss://Sales-Gold-Prod@onelake…/gold.Lakehouse/Tables</code></td></tr>
+        <tr><td>Landing</td><td><code>./data/lakehouse/bronze/Files/landing</code></td><td><code>/lakehouse/default/Files/landing</code></td></tr>
+        <tr><td>Credentials</td><td>none</td><td><code>notebookutils.credentials.getToken("storage")</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Steps in Fabric</h3>
+  <ol>
+    <li>Create <code>bronze</code> and <code>silver</code> Lakehouses in the data workspace, and <code>gold</code> in the gold workspace.</li>
+    <li>Set <code>FABRIC_DATA_WORKSPACE</code> and <code>FABRIC_GOLD_WORKSPACE</code>, or edit the defaults in <code>config.py</code>.</li>
+    <li>Create three <b>Python</b> notebooks (not Spark) and attach <code>bronze</code> as the default Lakehouse so <code>Files/landing</code> is mounted.</li>
+    <li>Put <code>config.py</code> in each notebook's first cell, or upload it as a notebook resource.</li>
+    <li>Give the notebook's identity Contributor on the gold workspace, since <code>nb_gold</code> writes across workspaces.</li>
+    <li>Chain the three notebooks in a Data Pipeline and schedule it.</li>
+  </ol>
+  <p class="note">The Fabric branch has not been run in Fabric yet; only the local path is tested.</p>
+</section>
+
+<section id="tested">
+  <h2>Test runs</h2>
+  <p>Three local runs from an empty <code>data/lakehouse/</code>. Each sample batch has 9 order rows, one of them bad, and order IDs overlap between batches. Counts vary between batches because IDs are random.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Run</th><th>Bronze</th><th>Silver orders</th><th style="text-align:right">Gold fact rows</th></tr></thead>
+      <tbody>
+        <tr><td>1: first batch</td><td>9 orders, 5 customers appended</td><td>created with 8 (bad row dropped)</td><td class="n">8</td></tr>
+        <tr><td>2: second batch</td><td>9 orders, 5 customers appended</td><td>3 inserted, 5 updated</td><td class="n">10</td></tr>
+        <tr><td>3: no new files</td><td>no new files</td><td>no new rows</td><td class="n">10</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Known limitations</h2>
+  <ul>
+    <li><b>Dropped rows aren't recorded.</b> Silver filters bad orders without counting or quarantining them.</li>
+    <li><b>Orders for unknown customers disappear in gold.</b> The fact uses an inner join, so an order whose customer isn't in silver isn't counted.</li>
+    <li><b>Landing files are never archived.</b> Bronze skips them by name, but they keep accumulating in <code>Files/landing</code>.</li>
+    <li><b>The watermark assumes one writer.</b> Two bronze runs at once could give silver rows with out-of-order timestamps.</li>
+    <li><b>Gold rebuilds everything.</b> Fine at this size; large silver tables would want an incremental gold.</li>
+    <li><b>No maintenance step.</b> Add <code>dt.optimize.compact()</code> and <code>dt.vacuum()</code> on a schedule. In Fabric, OPTIMIZE with V-Order on gold helps Power BI Direct Lake.</li>
+  </ul>
+</section>
+
+<footer>Sample data is generated by <code>make_sample_data.py</code>; customer names and amounts are made up.</footer>
+
+</div></main>
+</body>
+</html>

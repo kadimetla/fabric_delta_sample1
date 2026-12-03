@@ -6,5 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "deltalake>=1.7.0",
+    "duckdb>=2.0.1",
+    "polars>=2.2.0",
     "pyarrow>=26.0.1",
 ]
