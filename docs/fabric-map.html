@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabric Lakehouse Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for a data team, calm and exact
+   IDEA a survey map of Fabric: nested territories (tenant, domain, workspace) with one magenta route for the data
+   PICTURE the full map up top: OneLake, capacity, two domains, two Sales workspaces, bronze to gold to Power BI
+   COLOUR land #fbfbf2, sea #bfe3ee, contour brown, ink #13242e, route magenta; layer tints bronze/silver/gold
+   TYPE Overpass 800 headings + Overpass text
+   LAYOUT title across the top, map full width beneath; steps as bands, text left, drawing right, stacked on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#12313d);--pan:light-dark(#ffffff,#16262e);
+--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4a5b64,#9fb2ba);--line:light-dark(#a8551b,#d08a52);
+--rt:light-dark(#d6127e,#ff4fa3);--br:light-dark(#f3dcc2,#4a3320);--brs:#b8742a;--sv:light-dark(#e3e8ec,#2c3a42);--svs:#7d8b96;
+--gd:light-dark(#fbeaa5,#4a3d10);--gds:#c29400;--rule:light-dark(#dfe3d8,#24353e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:66ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sea);border-bottom:2px solid var(--line)}
+.lead{font-size:18px;margin-top:14px;max-width:62ch}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:14px max(5vw,16px);border-bottom:1px solid var(--rule)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--pan)}
+.nav a:hover,.nav a:focus-visible{border-color:var(--rt);outline:none}
+.scroll{overflow-x:auto}
+.map{margin-top:24px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px}
+.map svg{display:block;width:100%;min-width:760px;height:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:22px;height:4px;background:var(--rt);vertical-align:middle;margin-right:6px;border-radius:2px}
+.step{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,48px);align-items:center}
+.step+.step{margin-top:clamp(40px,6vw,72px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)}
+.num{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--rt);color:#fff;font-weight:800;align-items:center;justify-content:center;margin-right:10px;font-size:17px;vertical-align:4px}
+.fig svg{display:block;width:100%;height:auto}
+.fig.wide svg{min-width:600px}
+.note{font-size:15px;color:var(--mute)}
+.say{border-left:3px solid var(--rt);padding:4px 0 4px 14px;margin:14px 0;font-weight:600}
+code{font-size:14px;overflow-wrap:anywhere}
+.path{display:block;background:var(--pan);border:1px solid var(--rule);border-radius:10px;padding:14px;font-size:14px;line-height:1.7;margin:12px 0}
+.path .w{color:var(--line);font-weight:700}.path .l{color:var(--rt);font-weight:700}.path .t{color:var(--ink);font-weight:700;text-decoration:underline}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.opt{background:var(--pan);border:1px solid var(--rule);border-radius:12px;padding:16px;display:flex;flex-direction:column}
+.opt.pick{border:2px solid var(--rt)}
+.opt ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.opt li{margin:3px 0}
+.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--rt);color:#fff;margin-bottom:8px}
+.tag.soft{background:var(--sea);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--pan)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:800}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.run{padding-left:22px;margin:8px 0 0}
+ol.run li{margin:6px 0}
+footer{color:var(--mute);font-size:14px}
+svg text{font-family:Overpass,system-ui,sans-serif;fill:var(--ink);font-size:13px}
+svg .s{font-size:11.5px;fill:var(--mute)}
+svg .b{font-weight:800}
+svg .h{font-weight:800;font-size:15px}
+.sea{fill:var(--sea)}.land{fill:var(--bg)}.pan{fill:var(--pan)}
+.edge{stroke:var(--line);stroke-width:1.5}.thin{stroke:var(--ink);stroke-width:1;stroke-opacity:.45}
+.dash{stroke-dasharray:6 5}
+.br{fill:var(--br);stroke:var(--brs);stroke-width:1.5}.sv{fill:var(--sv);stroke:var(--svs);stroke-width:1.5}.gd{fill:var(--gd);stroke:var(--gds);stroke-width:1.5}
+.rt{stroke:var(--rt);stroke-width:4;fill:none;stroke-linecap:round}
+.rtf{fill:var(--rt)}
+.ar{stroke:var(--mute);stroke-width:1.5;fill:none}
+.arf{fill:var(--mute)}
+@media(max-width:820px){.step{grid-template-columns:minmax(0,1fr)}.opts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:700;flex:none;width:7.5em}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>How Fabric is organised, and where bronze, silver and gold live</h1>
+    <p class="lead">Domains group workspaces. Workspaces hold items. Every Lakehouse is just Delta tables inside one OneLake. Start with one workspace setup per business domain per environment, and split by layer only when access or ownership needs it.</p>
+    <div class="map scroll">
+      <svg viewBox="0 0 1000 520" role="img" aria-label="Map of Fabric: a tenant with OneLake contains a capacity and two domains. The Sales domain has a data workspace with bronze and silver lakehouses and a gold workspace with the gold lakehouse, semantic model and report. Data flows from sources to bronze, silver, gold, model and report.">
+        <defs><marker id="m0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="rtf"/></marker></defs>
+        <rect x="6" y="6" width="988" height="508" rx="18" class="sea edge"/>
+        <text x="28" y="36" class="h">Tenant (your organisation)</text>
+        <text x="272" y="36" class="s">one OneLake underneath everything: every table below is Delta files in it</text>
+        <rect x="28" y="52" width="944" height="34" rx="8" class="pan thin dash"/>
+        <text x="44" y="74" class="b">Capacity F64</text>
+        <text x="146" y="74" class="s">the compute you pay for; every workspace below runs on it</text>
+
+        <rect x="28" y="100" width="724" height="396" rx="14" class="land edge"/>
+        <text x="46" y="128" class="h">Domain: Sales</text>
+        <text x="172" y="128" class="s">a label for grouping; holds no data</text>
+
+        <rect x="46" y="196" width="116" height="74" rx="10" class="pan thin"/>
+        <text x="104" y="226" text-anchor="middle" class="b">Sources</text>
+        <text x="104" y="246" text-anchor="middle" class="s">APIs, files, DBs</text>
+
+        <rect x="182" y="146" width="336" height="330" rx="12" class="pan thin"/>
+        <text x="198" y="172" class="b">Workspace: Sales-Data-Prod</text>
+        <text x="198" y="188" class="s">data engineers</text>
+        <rect x="198" y="198" width="136" height="80" rx="10" class="br"/>
+        <text x="266" y="228" text-anchor="middle" class="b">bronze</text>
+        <text x="266" y="246" text-anchor="middle" class="s">Lakehouse</text>
+        <text x="266" y="262" text-anchor="middle" class="s">raw, append-only</text>
+        <rect x="366" y="198" width="136" height="80" rx="10" class="sv"/>
+        <text x="434" y="228" text-anchor="middle" class="b">silver</text>
+        <text x="434" y="246" text-anchor="middle" class="s">Lakehouse</text>
+        <text x="434" y="262" text-anchor="middle" class="s">cleaned, merged</text>
+        <rect x="198" y="304" width="304" height="62" rx="10" class="land thin"/>
+        <text x="214" y="330" class="b">Pipeline: daily load</text>
+        <text x="214" y="350" class="s">runs the notebooks in order, on a schedule</text>
+        <rect x="198" y="380" width="304" height="80" rx="10" class="land thin"/>
+        <text x="214" y="406" class="b">Notebooks (Python)</text>
+        <text x="214" y="426" class="s">nb_bronze: Polars · nb_silver: delta-rs</text>
+        <text x="214" y="444" class="s">nb_gold: DuckDB SQL</text>
+
+        <rect x="540" y="146" width="196" height="330" rx="12" class="pan thin"/>
+        <text x="556" y="172" class="b">Sales-Gold-Prod</text>
+        <text x="556" y="188" class="s">workspace · analysts</text>
+        <rect x="556" y="198" width="164" height="80" rx="10" class="gd"/>
+        <text x="638" y="228" text-anchor="middle" class="b">gold</text>
+        <text x="638" y="246" text-anchor="middle" class="s">Lakehouse</text>
+        <text x="638" y="262" text-anchor="middle" class="s">aggregates, star schema</text>
+        <rect x="556" y="304" width="164" height="62" rx="10" class="land thin"/>
+        <text x="638" y="330" text-anchor="middle" class="b">Semantic model</text>
+        <text x="638" y="350" text-anchor="middle" class="s">Direct Lake</text>
+        <rect x="556" y="390" width="164" height="62" rx="10" class="land thin"/>
+        <text x="638" y="416" text-anchor="middle" class="b">Power BI report</text>
+        <text x="638" y="436" text-anchor="middle" class="s">what people open</text>
+
+        <path d="M162 238H192" class="rt" marker-end="url(#m0)"/>
+        <path d="M334 238H360" class="rt" marker-end="url(#m0)"/>
+        <path d="M502 238H550" class="rt" marker-end="url(#m0)"/>
+        <path d="M638 278V298" class="rt" marker-end="url(#m0)"/>
+        <path d="M638 366V384" class="rt" marker-end="url(#m0)"/>
+
+        <rect x="770" y="100" width="202" height="396" rx="14" class="land edge"/>
+        <text x="788" y="128" class="h">Domain: Finance</text>
+        <text x="788" y="148" class="s">same pattern, own workspaces</text>
+        <rect x="788" y="166" width="166" height="56" rx="10" class="pan thin"/>
+        <text x="871" y="199" text-anchor="middle">Finance-Data-Prod</text>
+        <rect x="788" y="236" width="166" height="56" rx="10" class="pan thin"/>
+        <text x="871" y="269" text-anchor="middle">Finance-Gold-Prod</text>
+        <rect x="788" y="306" width="166" height="56" rx="10" class="pan thin dash"/>
+        <text x="871" y="339" text-anchor="middle">Finance-Dev</text>
+      </svg>
+    </div>
+    <div class="key"><span><i></i>the path your data takes</span><span>Boxes inside boxes = "belongs to"</span><span>Scroll sideways on a phone</span></div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Steps">
+  <a href="#s1">1 OneLake</a><a href="#s2">2 Capacity</a><a href="#s3">3 Domain</a><a href="#s4">4 Workspace</a><a href="#s5">5 Items</a><a href="#s6">6 Medallion</a><a href="#s7">7 Layout choice</a><a href="#s8">8 Environments</a><a href="#s9">9 Daily run</a><a href="#cheat">Cheat sheet</a>
+</nav>
+
+<main class="band"><div class="wrap">
+
+<section class="step" id="s1">
+  <div>
+    <h2><span class="num">1</span>Tenant and OneLake: one lake for the whole company</h2>
+    <p>Your organisation gets one Fabric <b>tenant</b>, and the tenant gets exactly one <b>OneLake</b>, a data lake built on ADLS Gen2. You never create OneLake; it is just there.</p>
+    <p>Everything else is a folder inside it. A workspace is a top-level folder, a Lakehouse is a folder inside that, and a table is a Delta folder with Parquet files and a <code>_delta_log</code>.</p>
+  </div>
+  <div>
+    <p class="note">This is why your delta-rs path looks the way it does:</p>
+    <code class="path">abfss://<span class="w">Sales-Data-Prod</span>@onelake.dfs.fabric.microsoft.com/<span class="l">silver.Lakehouse</span>/Tables/<span class="t">orders</span></code>
+    <table>
+      <tr><td><b style="color:var(--line)">Sales-Data-Prod</b></td><td>the workspace</td></tr>
+      <tr><td><b style="color:var(--rt)">silver.Lakehouse</b></td><td>the Lakehouse item</td></tr>
+      <tr><td><b>Tables/orders</b></td><td>a Delta table: <code>_delta_log/</code> plus <code>*.parquet</code></td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="step" id="s2">
+  <div>
+    <h2><span class="num">2</span>Capacity: the compute you pay for</h2>
+    <p>A <b>capacity</b> (F2, F4 … F64 …) is a pool of compute. Every workspace is assigned to one capacity, and everything run in that workspace (notebooks, pipelines, reports) consumes its capacity units.</p>
+    <p class="say">Capacity is cost and power. It holds no data.</p>
+    <p class="note">Python notebooks (delta-rs, Polars, DuckDB) use far fewer capacity units than Spark, which is why they suit small and medium jobs.</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 520 210" role="img" aria-label="One capacity runs three workspaces.">
+      <defs><marker id="m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arf"/></marker></defs>
+      <rect x="14" y="74" width="150" height="62" rx="10" class="pan edge"/>
+      <text x="89" y="102" text-anchor="middle" class="b">Capacity F64</text>
+      <text x="89" y="122" text-anchor="middle" class="s">compute + cost</text>
+      <path d="M164 105L298 41" class="ar" marker-end="url(#m2)"/>
+      <path d="M164 105H298" class="ar" marker-end="url(#m2)"/>
+      <path d="M164 105L298 169" class="ar" marker-end="url(#m2)"/>
+      <text x="214" y="62" class="s">runs on</text>
+      <rect x="302" y="18" width="204" height="46" rx="10" class="pan thin"/><text x="404" y="46" text-anchor="middle">Sales-Data-Prod</text>
+      <rect x="302" y="82" width="204" height="46" rx="10" class="pan thin"/><text x="404" y="110" text-anchor="middle">Sales-Gold-Prod</text>
+      <rect x="302" y="146" width="204" height="46" rx="10" class="pan thin"/><text x="404" y="174" text-anchor="middle">Finance-Data-Prod</text>
+    </svg>
+  </div>
+</section>
+
+<section class="step" id="s3">
+  <div>
+    <h2><span class="num">3</span>Domain: a business grouping of workspaces</h2>
+    <p>A <b>domain</b> (Sales, Finance, HR) groups workspaces by business area. It helps people find data in the OneLake catalog and lets a domain admin govern their own area.</p>
+    <p class="say">A domain is a label. Data does not move and nothing runs because of it.</p>
+    <p class="note">Small organisations can skip domains at first and add them later without touching any data.</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 520 220" role="img" aria-label="Two domains, Sales and Finance, each grouping their own workspaces.">
+      <rect x="6" y="6" width="306" height="208" rx="12" class="land edge dash"/>
+      <text x="22" y="32" class="h">Domain: Sales</text>
+      <rect x="22" y="46" width="274" height="44" rx="9" class="pan thin"/><text x="159" y="73" text-anchor="middle">Sales-Data-Prod</text>
+      <rect x="22" y="100" width="274" height="44" rx="9" class="pan thin"/><text x="159" y="127" text-anchor="middle">Sales-Gold-Prod</text>
+      <rect x="22" y="154" width="274" height="44" rx="9" class="pan thin"/><text x="159" y="181" text-anchor="middle">Sales-Dev</text>
+      <rect x="328" y="6" width="186" height="208" rx="12" class="land edge dash"/>
+      <text x="344" y="32" class="h">Domain: Finance</text>
+      <rect x="344" y="46" width="154" height="44" rx="9" class="pan thin"/><text x="421" y="73" text-anchor="middle">Finance-Prod</text>
+      <rect x="344" y="100" width="154" height="44" rx="9" class="pan thin"/><text x="421" y="127" text-anchor="middle">Finance-Dev</text>
+    </svg>
+  </div>
+</section>
+
+<section class="step" id="s4">
+  <div>
+    <h2><span class="num">4</span>Workspace: the folder that decides who, where and how</h2>
+    <p>A <b>workspace</b> is where you actually work. It does three jobs at once:</p>
+    <ul>
+      <li><b>Access:</b> give someone a role (Admin, Member, Contributor, Viewer) and they get it on everything inside.</li>
+      <li><b>Compute:</b> it runs on one capacity.</li>
+      <li><b>Deployment:</b> it is the unit you connect to Git and promote from Dev to Prod.</li>
+    </ul>
+    <p class="say">Because access is per workspace, "who should see bronze?" is the question that decides how many workspaces you need.</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 520 260" role="img" aria-label="A workspace connects to people through roles, runs on a capacity, syncs with Git, and stores its data as a folder in OneLake.">
+      <defs><marker id="m4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arf"/></marker></defs>
+      <rect x="6" y="84" width="130" height="80" rx="10" class="pan thin"/>
+      <text x="71" y="110" text-anchor="middle" class="b">People</text>
+      <text x="71" y="130" text-anchor="middle" class="s">Admin · Member</text>
+      <text x="71" y="148" text-anchor="middle" class="s">Contributor · Viewer</text>
+      <path d="M136 124H168" class="ar" marker-end="url(#m4)"/>
+      <text x="138" y="116" class="s">role</text>
+      <rect x="172" y="70" width="176" height="110" rx="12" class="pan edge"/>
+      <text x="260" y="108" text-anchor="middle" class="h">Workspace</text>
+      <text x="260" y="130" text-anchor="middle" class="s">Sales-Data-Prod</text>
+      <text x="260" y="150" text-anchor="middle" class="s">items live here</text>
+      <rect x="392" y="36" width="122" height="50" rx="10" class="pan thin"/><text x="453" y="66" text-anchor="middle" class="b">Capacity</text>
+      <path d="M348 98L388 70" class="ar" marker-end="url(#m4)"/>
+      <text x="350" y="60" class="s">runs on</text>
+      <rect x="392" y="160" width="122" height="50" rx="10" class="pan thin"/><text x="453" y="182" text-anchor="middle" class="b">Git repo</text><text x="453" y="199" text-anchor="middle" class="s">+ deployment</text>
+      <path d="M348 152L388 176" class="ar" marker-end="url(#m4)"/>
+      <text x="344" y="190" class="s">synced</text>
+      <rect x="172" y="212" width="176" height="42" rx="10" class="sea thin"/><text x="260" y="238" text-anchor="middle" class="b">OneLake folder</text>
+      <path d="M260 180V208" class="ar" marker-end="url(#m4)"/>
+    </svg>
+  </div>
+</section>
+
+<section class="step" id="s5">
+  <div>
+    <h2><span class="num">5</span>Items: the things inside a workspace</h2>
+    <p>Everything you create in a workspace is an <b>item</b>. Only two kinds hold data: the Lakehouse and the Warehouse. The rest is code, orchestration or reporting that reads and writes them.</p>
+    <p class="note">A <b>shortcut</b> is a pointer inside a Lakehouse to Delta data somewhere else (another workspace, ADLS, S3). It lets the gold workspace read silver without copying it.</p>
+  </div>
+  <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Item</th><th>What it is</th><th>Holds data</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Item"><b>Lakehouse</b></td><td data-l="What it is">Delta tables in <code>Tables/</code>, raw files in <code>Files/</code>, plus a read-only SQL endpoint</td><td data-l="Holds data">Yes</td></tr>
+        <tr><td data-l="Item"><b>Warehouse</b></td><td data-l="What it is">Full T-SQL tables (also stored as Delta in OneLake)</td><td data-l="Holds data">Yes</td></tr>
+        <tr><td data-l="Item"><b>Notebook</b></td><td data-l="What it is">Python (delta-rs, Polars, DuckDB) or Spark code</td><td data-l="Holds data">No</td></tr>
+        <tr><td data-l="Item"><b>Data pipeline</b></td><td data-l="What it is">Runs notebooks and copy steps in order, on a schedule</td><td data-l="Holds data">No</td></tr>
+        <tr><td data-l="Item"><b>Semantic model</b></td><td data-l="What it is">Power BI model; Direct Lake mode reads gold Delta files directly</td><td data-l="Holds data">No</td></tr>
+        <tr><td data-l="Item"><b>Report</b></td><td data-l="What it is">The Power BI report people open</td><td data-l="Holds data">No</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="step" id="s6" style="grid-template-columns:minmax(0,1fr)">
+  <div>
+    <h2><span class="num">6</span>Medallion: bronze, silver and gold are just three Lakehouses</h2>
+    <p>Bronze, silver and gold are not Fabric features. They are a naming convention: three Lakehouses (or three schemas in one), each a cleaner version of the one before. Python notebooks with Polars, delta-rs and DuckDB can do every step without Spark.</p>
+  </div>
+  <div class="fig wide scroll">
+    <svg viewBox="0 0 940 190" role="img" aria-label="Data flows from sources to bronze, silver, gold and Power BI, with the tool used at each step.">
+      <defs><marker id="m6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="rtf"/></marker></defs>
+      <rect x="6" y="20" width="150" height="90" rx="12" class="pan thin"/>
+      <text x="81" y="58" text-anchor="middle" class="b">Sources</text><text x="81" y="80" text-anchor="middle" class="s">APIs, CSV, DBs</text>
+      <rect x="196" y="20" width="160" height="90" rx="12" class="br"/>
+      <text x="276" y="54" text-anchor="middle" class="h">Bronze</text><text x="276" y="76" text-anchor="middle" class="s">raw, as received</text><text x="276" y="94" text-anchor="middle" class="s">append only</text>
+      <rect x="396" y="20" width="160" height="90" rx="12" class="sv"/>
+      <text x="476" y="54" text-anchor="middle" class="h">Silver</text><text x="476" y="76" text-anchor="middle" class="s">typed, deduped</text><text x="476" y="94" text-anchor="middle" class="s">upserted (MERGE)</text>
+      <rect x="596" y="20" width="160" height="90" rx="12" class="gd"/>
+      <text x="676" y="54" text-anchor="middle" class="h">Gold</text><text x="676" y="76" text-anchor="middle" class="s">business-ready</text><text x="676" y="94" text-anchor="middle" class="s">facts + dimensions</text>
+      <rect x="796" y="20" width="138" height="90" rx="12" class="pan thin"/>
+      <text x="865" y="58" text-anchor="middle" class="b">Power BI</text><text x="865" y="80" text-anchor="middle" class="s">Direct Lake</text>
+      <path d="M156 65H190" class="rt" marker-end="url(#m6)"/>
+      <path d="M356 65H390" class="rt" marker-end="url(#m6)"/>
+      <path d="M556 65H590" class="rt" marker-end="url(#m6)"/>
+      <path d="M756 65H790" class="rt" marker-end="url(#m6)"/>
+      <text x="276" y="140" text-anchor="middle" class="b">Polars</text><text x="276" y="160" text-anchor="middle" class="s">read → write_delta(append)</text>
+      <text x="476" y="140" text-anchor="middle" class="b">Polars + delta-rs</text><text x="476" y="160" text-anchor="middle" class="s">clean → dt.merge()</text>
+      <text x="676" y="140" text-anchor="middle" class="b">DuckDB + delta-rs</text><text x="676" y="160" text-anchor="middle" class="s">SQL joins → write_deltalake</text>
+      <text x="865" y="140" text-anchor="middle" class="b">no code</text><text x="865" y="160" text-anchor="middle" class="s">reads gold files</text>
+    </svg>
+  </div>
+</section>
+
+<section id="s7" style="margin-top:clamp(40px,6vw,72px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)">
+  <h2><span class="num">7</span>Choose a workspace layout: who should see bronze?</h2>
+  <p>All three layouts store the same Delta tables in OneLake. They differ only in where the workspace boundaries (and so the access boundaries) fall. Switching later is cheap: change paths or add shortcuts, with no data migration.</p>
+  <div class="opts">
+    <div class="opt">
+      <span class="tag soft">Start here if small</span>
+      <h3>A. One workspace</h3>
+      <svg viewBox="0 0 240 180" role="img" aria-label="One workspace containing bronze, silver, gold and reports.">
+        <rect x="6" y="6" width="228" height="168" rx="12" class="pan edge"/>
+        <text x="20" y="30" class="b">Sales-Prod</text>
+        <rect x="20" y="42" width="96" height="36" rx="8" class="br"/><text x="68" y="65" text-anchor="middle">bronze</text>
+        <rect x="124" y="42" width="96" height="36" rx="8" class="sv"/><text x="172" y="65" text-anchor="middle">silver</text>
+        <rect x="20" y="86" width="96" height="36" rx="8" class="gd"/><text x="68" y="109" text-anchor="middle">gold</text>
+        <rect x="124" y="86" width="96" height="36" rx="8" class="land thin"/><text x="172" y="109" text-anchor="middle">reports</text>
+        <rect x="20" y="130" width="200" height="32" rx="8" class="land thin"/><text x="120" y="151" text-anchor="middle" class="s">notebooks + pipeline</text>
+      </svg>
+      <ul>
+        <li>Simplest: no shortcuts, one deployment</li>
+        <li>Everyone with a role can see bronze</li>
+        <li><b>Best for:</b> one small team</li>
+      </ul>
+    </div>
+    <div class="opt">
+      <span class="tag soft">Strict separation</span>
+      <h3>B. One per layer</h3>
+      <svg viewBox="0 0 240 180" role="img" aria-label="Three workspaces, one each for bronze, silver and gold.">
+        <rect x="6" y="6" width="228" height="50" rx="10" class="pan edge"/><text x="20" y="36" class="b">Sales-Bronze</text><rect x="140" y="16" width="80" height="30" rx="7" class="br"/><text x="180" y="36" text-anchor="middle" class="s">bronze</text>
+        <rect x="6" y="65" width="228" height="50" rx="10" class="pan edge"/><text x="20" y="95" class="b">Sales-Silver</text><rect x="140" y="75" width="80" height="30" rx="7" class="sv"/><text x="180" y="95" text-anchor="middle" class="s">silver</text>
+        <rect x="6" y="124" width="228" height="50" rx="10" class="pan edge"/><text x="20" y="154" class="b">Sales-Gold</text><rect x="140" y="134" width="80" height="30" rx="7" class="gd"/><text x="180" y="154" text-anchor="middle" class="s">gold</text>
+      </svg>
+      <ul>
+        <li>Each layer gets its own access, owner and capacity</li>
+        <li>Most workspaces to manage; layers linked by shortcuts</li>
+        <li><b>Best for:</b> large orgs, strict security</li>
+      </ul>
+    </div>
+    <div class="opt pick">
+      <span class="tag">Recommended</span>
+      <h3>C. Engineering + consumption</h3>
+      <svg viewBox="0 0 240 180" role="img" aria-label="An engineering workspace with bronze and silver, and a consumption workspace with gold and reports.">
+        <rect x="6" y="6" width="228" height="92" rx="10" class="pan edge"/><text x="20" y="30" class="b">Sales-Data</text>
+        <rect x="20" y="44" width="96" height="40" rx="8" class="br"/><text x="68" y="69" text-anchor="middle">bronze</text>
+        <rect x="124" y="44" width="96" height="40" rx="8" class="sv"/><text x="172" y="69" text-anchor="middle">silver</text>
+        <rect x="6" y="108" width="228" height="66" rx="10" class="pan edge"/><text x="20" y="130" class="b">Sales-Gold</text>
+        <rect x="20" y="138" width="96" height="28" rx="7" class="gd"/><text x="68" y="157" text-anchor="middle" class="s">gold</text>
+        <rect x="124" y="138" width="96" height="28" rx="7" class="land thin"/><text x="172" y="157" text-anchor="middle" class="s">reports</text>
+      </svg>
+      <ul>
+        <li>Engineers keep raw and clean data together</li>
+        <li>Business users see only gold and reports</li>
+        <li><b>Best for:</b> most teams once others consume the data</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="s8" style="margin-top:clamp(40px,6vw,72px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)">
+  <div>
+    <h2><span class="num">8</span>Environments: each layout exists in Dev, Test and Prod</h2>
+    <p>You build in <b>Dev</b> (connected to Git), then a <b>deployment pipeline</b> copies the items to <b>Test</b> and <b>Prod</b>. Data is not copied; each environment has its own Lakehouses.</p>
+    <p class="note">This multiplication is why most teams start with layout A or C.</p>
+    <table>
+      <thead><tr><th>Layout</th><th style="text-align:right">Workspaces per domain</th></tr></thead>
+      <tbody>
+        <tr><td>A. One workspace × 3 envs</td><td class="n">3</td></tr>
+        <tr><td>C. Two workspaces × 3 envs</td><td class="n">6</td></tr>
+        <tr><td>B. Three workspaces × 3 envs</td><td class="n">9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="fig scroll">
+    <svg viewBox="0 0 520 170" role="img" aria-label="Git syncs with Dev; a deployment pipeline promotes items from Dev to Test to Prod." style="min-width:420px">
+      <defs><marker id="m8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arf"/></marker></defs>
+      <rect x="6" y="10" width="140" height="44" rx="10" class="sea thin"/><text x="76" y="37" text-anchor="middle" class="b">Git repo</text>
+      <path d="M76 54V86" class="ar" marker-end="url(#m8)"/><text x="84" y="76" class="s">sync</text>
+      <rect x="6" y="90" width="140" height="60" rx="10" class="pan edge"/><text x="76" y="116" text-anchor="middle" class="b">Sales-Dev</text><text x="76" y="136" text-anchor="middle" class="s">build + test code</text>
+      <path d="M146 120H184" class="ar" marker-end="url(#m8)"/><text x="148" y="110" class="s">deploy</text>
+      <rect x="188" y="90" width="140" height="60" rx="10" class="pan edge"/><text x="258" y="116" text-anchor="middle" class="b">Sales-Test</text><text x="258" y="136" text-anchor="middle" class="s">check with real data</text>
+      <path d="M328 120H366" class="ar" marker-end="url(#m8)"/><text x="330" y="110" class="s">deploy</text>
+      <rect x="370" y="90" width="144" height="60" rx="10" class="pan edge" style="stroke:var(--rt);stroke-width:2"/><text x="442" y="116" text-anchor="middle" class="b">Sales-Prod</text><text x="442" y="136" text-anchor="middle" class="s">scheduled, users</text>
+    </svg>
+  </div>
+</section>
+
+<section class="step" id="s9">
+  <div>
+    <h2><span class="num">9</span>What happens on a normal day</h2>
+    <p>Using layout C in Prod, one scheduled pipeline moves the data along the magenta route from the map at the top.</p>
+    <p class="note">Each notebook needs access to the workspaces it writes to. The gold notebook writes across workspaces, so its identity needs Contributor on Sales-Gold-Prod.</p>
+  </div>
+  <div>
+    <ol class="run">
+      <li><b>Pipeline starts</b> on its schedule in Sales-Data-Prod.</li>
+      <li><b>nb_bronze</b> (Polars) reads new files from <code>Files/landing/</code> and appends them to <code>bronze/Tables/orders_raw</code>.</li>
+      <li><b>nb_silver</b> (Polars + delta-rs) cleans and deduplicates the new rows and MERGEs them into <code>silver/Tables/orders</code>.</li>
+      <li><b>nb_gold</b> (DuckDB) joins and aggregates silver, then writes <code>gold/Tables/fact_sales_daily</code> in Sales-Gold-Prod.</li>
+      <li><b>Power BI</b> semantic model (Direct Lake) sees the new Delta version; reports show today's numbers.</li>
+      <li><b>Weekly:</b> a maintenance notebook compacts small files and vacuums old ones.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="cheat" style="margin-top:clamp(40px,6vw,72px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)">
+  <h2>Cheat sheet</h2>
+  <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Concept</th><th>Think of it as</th><th>Holds data</th><th>What it controls</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Concept"><b>Tenant</b></td><td data-l="Think of it as">The company</td><td data-l="Holds data">via OneLake</td><td data-l="Controls">Admin settings for everyone</td></tr>
+        <tr><td data-l="Concept"><b>OneLake</b></td><td data-l="Think of it as">The company hard drive</td><td data-l="Holds data">Yes, all of it</td><td data-l="Controls">Where every file physically lives</td></tr>
+        <tr><td data-l="Concept"><b>Capacity</b></td><td data-l="Think of it as">The power supply</td><td data-l="Holds data">No</td><td data-l="Controls">Cost and performance</td></tr>
+        <tr><td data-l="Concept"><b>Domain</b></td><td data-l="Think of it as">A department label</td><td data-l="Holds data">No</td><td data-l="Controls">Governance and discovery</td></tr>
+        <tr><td data-l="Concept"><b>Workspace</b></td><td data-l="Think of it as">A project folder</td><td data-l="Holds data">Contains items that do</td><td data-l="Controls">Access, capacity, Git and deployment</td></tr>
+        <tr><td data-l="Concept"><b>Lakehouse</b></td><td data-l="Think of it as">A database of Delta tables</td><td data-l="Holds data">Yes</td><td data-l="Controls">The tables themselves</td></tr>
+        <tr><td data-l="Concept"><b>Bronze / silver / gold</b></td><td data-l="Think of it as">Raw, clean, ready</td><td data-l="Holds data">Yes (they are Lakehouses)</td><td data-l="Controls">Nothing: it is a convention</td></tr>
+        <tr><td data-l="Concept"><b>Shortcut</b></td><td data-l="Think of it as">A symlink</td><td data-l="Holds data">No, points to data</td><td data-l="Controls">Reading across workspaces without copying</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:16px">Workspace names, the F64 size and notebook names are examples. Fabric features change often; check Microsoft Learn for current details on Python notebooks, Direct Lake and OneLake security.</p>
+</section>
+
+</div></main>
+</body>
+</html>
